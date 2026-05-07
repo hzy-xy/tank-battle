@@ -91,7 +91,7 @@ const MAP_DATA = [
   [0,0,1,0,0,2,0,0,0,0,2,0,0,1,0,0],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
   [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
-  [0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
 ];
 
 const PLAYER_SPAWN = { x: 4, y: 15 };
@@ -166,7 +166,7 @@ class Tank {
     this.isMoving = isPlayer ? false : true;
     this.hp = isPlayer ? 1 : 1;
     this.flashTimer = 0;
-    this.spawnAnim = 20; // spawn invulnerability frames
+    this.spawnAnim = 30; // spawn invulnerability frames
   }
 
   get cx() { return this.x + TILE/2; }
@@ -191,14 +191,6 @@ class Tank {
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
         const cell = map[row][col];
         if (cell === BRICK || cell === STEEL) return false;
-        // Base tiles - can't move through
-        if (BASE_POS && row >= BASE_POS.y && row <= BASE_POS.y + 1 &&
-            col >= BASE_POS.x && col <= BASE_POS.x + 1) {
-          if (!(row === BASE_POS.y + 1 && (col === BASE_POS.x || col === BASE_POS.x + 1))) {
-            // The base tiles themselves are walkable, but the eagle is protected
-          }
-          // Actually the base occupies specific tiles - let me handle this with the map
-        }
       }
     }
 
@@ -371,10 +363,10 @@ class Bullet {
       }
     }
 
-    // Check base collision
+    // Check base collision (only 1 tile high, matching the visual base)
     if (BASE_POS) {
       const bx = BASE_POS.x * TILE, by = BASE_POS.y * TILE;
-      if (this.x >= bx && this.x < bx + TILE * 2 && this.y >= by && this.y < by + TILE * 2) {
+      if (this.x >= bx && this.x < bx + TILE * 2 && this.y >= by && this.y < by + TILE) {
         this.alive = false;
         gameOver();
         return;
@@ -385,6 +377,7 @@ class Bullet {
     const targets = this.isPlayer ? enemies : [player];
     for (const tank of targets) {
       if (!tank || !tank.alive) continue;
+      if (tank.spawnAnim > 0) continue; // invulnerable during spawn
       if (this.x >= tank.left && this.x <= tank.right &&
           this.y >= tank.top && this.y <= tank.bottom) {
         this.alive = false;
@@ -500,7 +493,7 @@ function updateEnemyAI(enemy) {
 function respawnPlayer() {
   if (gameState === 'gameover') return;
   player = new Tank(PLAYER_SPAWN.x, PLAYER_SPAWN.y, DIR.UP, true);
-  player.spawnAnim = 30;
+  player.spawnAnim = 90; // ~1.5s invulnerability
   addExplosion(player.cx, player.cy, 20);
 }
 
